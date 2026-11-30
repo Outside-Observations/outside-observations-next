@@ -10,6 +10,8 @@ import ArchiveEntryBackdrop from '@/app/_components/Archive/features/entry/Archi
 import ArchiveEntryJsonLd from '@/app/_components/Archive/features/entry/ArchiveEntryJsonLd';
 import ArchiveEntryVisitTracker from '@/app/_components/Archive/features/entry/ArchiveEntryVisitTracker';
 import ArchiveEntryPager from '@/app/_components/Archive/features/entry/ArchiveEntryPager';
+import ArchiveEntryTopBar from '@/app/_components/Archive/features/entry/ArchiveEntryTopBar';
+import ArchiveVisualEssayScroller from '@/app/_components/Archive/features/entry/ArchiveVisualEssayScroller';
 import { ErrorBoundary } from '@/app/_components/shared/error/ErrorBoundary';
 import { ArchiveEntryErrorFallback } from '@/app/_components/shared/error/ErrorFallbacks';
 import { SITE_NAME, SITE_URL } from '@/lib/siteUrl';
@@ -230,16 +232,18 @@ export default async function ArchiveEntryPage({ params }) {
   }
 
   // Shared by the Suspense fallback and the final entry, so both match
-  const closeButton = (
-    <button className={styles.archiveEntryCloseButton}>
-      Close
-    </button>
-  );
-  const entryContent = (
-    <div className={styles.archiveEntryContentWrapper} data-entry-type={entryType}>
-      <ArchiveEntryArticle entry={entry} />
-    </div>
-  );
+  const closeButton = <ArchiveEntryTopBar />;
+  // A photo collection gets its own scroller (wheel, drag, ?image=N)
+  const entryContent =
+    entryType === 'visualEssay' ? (
+      <ArchiveVisualEssayScroller className={styles.archiveEntryContentWrapper} data-entry-type={entryType}>
+        <ArchiveEntryArticle entry={entry} />
+      </ArchiveVisualEssayScroller>
+    ) : (
+      <div className={styles.archiveEntryContentWrapper} data-entry-type={entryType}>
+        <ArchiveEntryArticle entry={entry} />
+      </div>
+    );
   const entryAside = (
     <aside className={styles.archiveEntryAside}>
       <ArchiveEntryMetadata entry={entry} />

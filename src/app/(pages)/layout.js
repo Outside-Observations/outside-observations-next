@@ -8,6 +8,7 @@ import { getSiteSettings } from '@/app/_data/archive';
 import BodyPageTypeUpdater from '@/app/_helpers/dom/BodyPageTypeUpdater';
 import BodyHydrationGuard from '@/app/_helpers/dom/BodyHydrationGuard';
 import VisitorTracker from '@/app/_helpers/tracking/VisitorTracker';
+import InAppHistoryTracker from '@/app/_helpers/tracking/InAppHistoryTracker';
 import StudioLayoutWrapper from '@/app/_components/layout/StudioLayoutWrapper';
 import { ErrorBoundary } from '@/app/_components/shared/error/ErrorBoundary';
 import { ArchiveSearchStateProvider } from '@/app/_components/Archive/providers/ArchiveSearchStateProvider';
@@ -123,6 +124,7 @@ export default async function RootLayout({ children }) {
                 </ErrorBoundary>
                 <ErrorBoundary>
                   <VisitorTracker />
+                  <InAppHistoryTracker />
                 </ErrorBoundary>
                 <ErrorBoundary>
                   <StudioLayoutWrapper />

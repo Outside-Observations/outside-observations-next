@@ -8,12 +8,18 @@ import styles from '@app/_assets/archive/archive-entry.module.css';
 import { useArchiveEntriesSafe } from '@/app/_components/Archive/providers/ArchiveEntriesProvider';
 import SanityImage from '@/sanity/components/SanityImage';
 import { getEntryPosterSize } from '@/app/_components/Archive/features/entry/entryPosterSize';
+import {
+  isActiveCollectionAtEnd,
+  stepActiveCollection,
+} from '@/app/_components/Archive/state/visualEssayCollection';
 
 function getEntrySlug(entry) {
   return entry?.metadata?.slug?.current || entry?.slug?.current || null;
 }
 
-function buildEntryHref(entry) {
+// A photo collection reached going back opens on its last image, so the
+// arrows walk through every image in both directions.
+function buildEntryHref(entry, direction = 1) {
   if (entry?.kind === 'widlineMedia') {
     const index = Number.isInteger(entry.widlineMediaIndex) ? entry.widlineMediaIndex : 0;
     return `/archive/widline-cadet?media=${index}`;
@@ -24,9 +30,10 @@ function buildEntryHref(entry) {
     return null;
   }
 
-  return entry.mediaType === 'visualEssay'
-    ? `/archive/entry/${slug}?image=0`
-    : `/archive/entry/${slug}`;
+  if (entry.mediaType === 'visualEssay') {
+    return `/archive/entry/${slug}?image=${direction < 0 ? 'last' : 0}`;
+  }
+  return `/archive/entry/${slug}`;
 }
 
 function findNeighbour(entries, fromIndex, step) {
@@ -59,7 +66,7 @@ export default function ArchiveEntryPager({ slug }) {
     () => (currentIndex < 0 ? null : findNeighbour(entries, currentIndex, 1)),
     [entries, currentIndex]
   );
-  const previousHref = buildEntryHref(previousEntry);
+  const previousHref = buildEntryHref(previousEntry, -1);
   const nextHref = buildEntryHref(nextEntry);
   // Posters of both neighbours, requested with the entry page's own props so
   // the browser picks the same file and finds it in cache on arrival
@@ -104,6 +111,20 @@ export default function ArchiveEntryPager({ slug }) {
     [router]
   );
 
+  // Arrows, keys and swipe go through the open photo collection first,
+  // then to the neighbouring entry once its first / last slide is shown
+  const navigate = useCallback(
+    (direction) => {
+      if (stepActiveCollection(direction)) return;
+      goTo(direction < 0 ? previousHref : nextHref);
+    },
+    [goTo, previousHref, nextHref]
+  );
+
+  const handleArrowClick = (direction) => (event) => {
+    if (stepActiveCollection(direction)) event.preventDefault();
+  };
+
   const swipeStartRef = useRef(null);
 
   useEffect(() => {
@@ -120,7 +141,14 @@ export default function ArchiveEntryPager({ slug }) {
         swipeStartRef.current = null;
         return;
       }
-      swipeStartRef.current = { x: event.clientX, y: event.clientY };
+      // A swipe scrolls a photo collection natively: it only changes entry
+      // when the collection was already at that end when the finger landed
+      swipeStartRef.current = {
+        x: event.clientX,
+        y: event.clientY,
+        atFirst: isActiveCollectionAtEnd(-1),
+        atLast: isActiveCollectionAtEnd(1),
+      };
     };
 
     const handlePointerUp = (event) => {
@@ -140,7 +168,11 @@ export default function ArchiveEntryPager({ slug }) {
         return;
       }
 
-      goTo(deltaX < 0 ? nextHref : previousHref);
+      if (deltaX < 0) {
+        if (start.atLast) goTo(nextHref);
+      } else if (start.atFirst) {
+        goTo(previousHref);
+      }
     };
 
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
@@ -169,16 +201,16 @@ export default function ArchiveEntryPager({ slug }) {
 
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        goTo(previousHref);
+        navigate(-1);
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
-        goTo(nextHref);
+        navigate(1);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [goTo, previousHref, nextHref]);
+  }, [navigate]);
 
   if (!archive || currentIndex < 0) {
     return null;
@@ -211,8 +243,9 @@ export default function ArchiveEntryPager({ slug }) {
           href={previousHref}
           className={`${styles.archiveEntryPagerButton} ${styles.archiveEntryPagerPrevious}`}
           prefetch={false}
-          aria-label="Previous entry"
+          aria-label="Previous"
           rel="prev"
+          onClick={handleArrowClick(-1)}
         />
       ) : (
         <span
@@ -226,8 +259,9 @@ export default function ArchiveEntryPager({ slug }) {
           href={nextHref}
           className={`${styles.archiveEntryPagerButton} ${styles.archiveEntryPagerNext}`}
           prefetch={false}
-          aria-label="Next entry"
+          aria-label="Next"
           rel="next"
+          onClick={handleArrowClick(1)}
         />
       ) : (
         <span

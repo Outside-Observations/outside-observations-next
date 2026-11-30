@@ -18,17 +18,19 @@ const DEBOUNCE_MS = 350;
 const MIN_QUERY_LENGTH = 2;
 
 // Shown in turn in the empty field, so visitors learn what the search
-// covers (art name, source, credit, year, subject, tags). Every example
-// returns results in the archive.
+// covers (art name, source, credit, year, subject, tags). The first one is
+// the default prompt and stays longer before the examples start cycling.
 const SEARCH_HINTS = [
-  'Search',
+  'Search the Archive and Editorial.',
   'Try an artist or a source',
   'Try a year, like 1974',
   'Try a subject, like a kitchen',
   'Try a tag',
 ];
-const HINT_HOLD_MS = 2600;
-const HINT_FADE_MS = 400;
+const DEFAULT_HINT_HOLD_MS = 7000;
+const HINT_HOLD_MS = 5000;
+// Also drives the CSS fade through --hint-fade-duration.
+const HINT_FADE_MS = 600;
 
 function buildArchiveUrl(query) {
   return query ? `/archive?${SEARCH_PARAM}=${encodeURIComponent(query)}` : '/archive';
@@ -75,13 +77,15 @@ export default function HeaderSearch() {
         throw new Error(`Search failed with status ${response.status}`);
       }
 
-      const { ids } = await response.json();
+      const { ids, editorial } = await response.json();
       if (controller.signal.aborted) {
         return;
       }
 
       lastQueryRef.current = query;
-      setSearchPayload(createArchiveSearchPayload(Array.isArray(ids) ? ids : [], query));
+      setSearchPayload(
+        createArchiveSearchPayload(Array.isArray(ids) ? ids : [], query, editorial)
+      );
 
       if (pathnameRef.current !== '/archive') {
         router.push(buildArchiveUrl(query));
@@ -119,6 +123,13 @@ export default function HeaderSearch() {
 
   useEffect(() => {
     const handleFiltersChange = (event) => {
+      // Another filter replaced the search (a tag picked in the archive):
+      // empty the field, the filter owns the URL now
+      if (event?.detail?.searchActive === false && lastQueryRef.current) {
+        lastQueryRef.current = null;
+        setValue('');
+        return;
+      }
       if (event?.detail?.hasActiveFilters === false && lastQueryRef.current) {
         lastQueryRef.current = null;
         setValue('');
@@ -134,26 +145,32 @@ export default function HeaderSearch() {
 
   // Cycle the hints while the field is empty: fade the current one out,
   // swap the text, fade the next one in. Typing hides the placeholder
-  // anyway, and clearing the field starts the sequence over from "Search".
+  // anyway, and clearing the field starts the sequence over from the
+  // default prompt, which is held longer than the examples.
   useEffect(() => {
     if (value) return undefined;
     setHintIndex(0);
     setIsHintFading(false);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
-    let fadeTimer = null;
-    const holdTimer = setInterval(() => {
-      setIsHintFading(true);
-      fadeTimer = setTimeout(() => {
-        setHintIndex((index) => (index + 1) % SEARCH_HINTS.length);
-        setIsHintFading(false);
-      }, HINT_FADE_MS);
-    }, HINT_HOLD_MS);
+    let timer = null;
+    let index = 0;
 
-    return () => {
-      clearInterval(holdTimer);
-      if (fadeTimer) clearTimeout(fadeTimer);
+    const scheduleNext = () => {
+      const holdMs = index === 0 ? DEFAULT_HINT_HOLD_MS : HINT_HOLD_MS;
+      timer = setTimeout(() => {
+        setIsHintFading(true);
+        timer = setTimeout(() => {
+          index = (index + 1) % SEARCH_HINTS.length;
+          setHintIndex(index);
+          setIsHintFading(false);
+          scheduleNext();
+        }, HINT_FADE_MS);
+      }, holdMs);
     };
+
+    scheduleNext();
+    return () => clearTimeout(timer);
   }, [value]);
 
   useEffect(() => () => {
@@ -238,9 +255,10 @@ export default function HeaderSearch() {
         value={value}
         onChange={handleChange}
         placeholder={SEARCH_HINTS[hintIndex]}
-        aria-label="Search the archive"
+        aria-label="Search the Archive and Editorial"
         data-searching={isSearching}
         data-hint-fading={isHintFading}
+        style={{ '--hint-fade-duration': `${HINT_FADE_MS}ms` }}
         autoComplete="off"
       />
     </form>

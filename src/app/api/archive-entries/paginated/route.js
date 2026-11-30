@@ -13,6 +13,8 @@ export async function POST(request) {
       searchIds = [],
       searchActive = false,
       moodTags = [],
+      tagSlug = null,
+      artist = null,
     } = body ?? {};
 
     const result = await getPaginatedArchivePage({
@@ -23,6 +25,8 @@ export async function POST(request) {
       searchIds,
       searchActive,
       moodTags,
+      tagSlug,
+      artist,
     });
 
     return NextResponse.json(result);

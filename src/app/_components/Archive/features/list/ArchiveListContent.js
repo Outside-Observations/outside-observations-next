@@ -6,6 +6,7 @@ import ArchiveEntry from '@/app/_components/Archive/features/entry/ArchiveEntryL
 import ArchiveEntryMediaLink from '@/app/_components/Archive/features/entry/ArchiveEntryMediaLink';
 import ArchiveListLegend from '@/app/_components/Archive/features/list/ArchiveListLegend';
 import ArchiveHoverCaption from '@/app/_components/Archive/features/list/ArchiveHoverCaption';
+import ArchiveEditorialResults from '@/app/_components/Archive/features/list/ArchiveEditorialResults';
 import { useArchiveListSorting } from '@/app/_components/Archive/features/list/ArchiveListSorting';
 import { useArchiveListScrollPersistence } from '@/app/_components/Archive/features/list/useArchiveListScrollPersistence';
 import { useArchiveListMeasurement } from '@/app/_components/Archive/features/list/useArchiveListMeasurement';
@@ -53,6 +54,14 @@ export default function ArchiveListContent() {
   }, [view]);
 
   useArchiveListScrollPersistence(view);
+
+  // A new filter, search or sort replaces the results: the old list is
+  // hidden while they load (see the render), and the new ones start at the top.
+  useEffect(() => {
+    if (!isRefreshing) return;
+    const scroller = getArchiveScrollElement(view);
+    if (scroller) scroller.scrollTop = 0;
+  }, [isRefreshing, view]);
 
   // Initialize view content opacity on mount
   useLayoutEffect(() => {
@@ -167,6 +176,7 @@ export default function ArchiveListContent() {
   }, [scheduleMeasurement]);
 
   // Handle error state
+  const editorialResults = searchStatus?.query ? searchStatus.editorialResults ?? [] : [];
   const hasError = searchStatus?.status === 'error';
   const errorMessage = searchStatus?.error;
 
@@ -226,15 +236,21 @@ export default function ArchiveListContent() {
             </p>
           </div>
         )}
+        {isRefreshing ? (
+          <div className={styles.archiveRefreshingState} role="status" aria-live="polite">
+            <p>Loading...</p>
+          </div>
+        ) : null}
         <div ref={contentRef}>
           <div
             ref={viewContentRef}
-            style={archiveContentVisible ? undefined : OFFSCREEN_SCROLL_LOCK_STYLE}
+            style={archiveContentVisible && !isRefreshing ? undefined : OFFSCREEN_SCROLL_LOCK_STYLE}
           >
             {hasEntries ? (
               view === 'images' ? (
                 <>
                   <MaskScrollWrapper className={`${styles.containerContent} isAtTop`}>
+                    <ArchiveEditorialResults articles={editorialResults} showArchiveLabel />
                     {visibleEntries.map((entry, index) => (
                       <ArchiveEntryMediaLink
                         key={entry._id}
@@ -259,6 +275,7 @@ export default function ArchiveListContent() {
                   className={styles.containerContent}
                   data-scroll-state={isScrollNeeded ? 'needed' : 'not-needed'}
                 >
+                  <ArchiveEditorialResults articles={editorialResults} showArchiveLabel />
                   {visibleEntries.map((entry, index) => (
                     <ArchiveEntry
                       key={entry._id}
@@ -276,13 +293,16 @@ export default function ArchiveListContent() {
                 </ScrollContainerWrapper>
               )
             ) : !isInitialLoading && !isRefreshing && !hasMore ? (
-              <div className={styles.archiveEmptyState} role="status">
-                <p>
-                  {searchStatus?.query
-                    ? `No results for “${searchStatus.query}”. Try another search or clear the filters.`
-                    : 'Nothing to show here yet.'}
-                </p>
-              </div>
+              <>
+                <ArchiveEditorialResults articles={editorialResults} standalone />
+                <div className={styles.archiveEmptyState} role="status">
+                  <p>
+                    {searchStatus?.query
+                      ? `No ${editorialResults.length > 0 ? 'Archive ' : ''}results for “${searchStatus.query}”. Try another search or clear the filters.`
+                      : 'Nothing to show here yet.'}
+                  </p>
+                </div>
+              </>
             ) : null}
             {isLoadingMore ? (
               <div className={styles.archivePaginationLoadingMore} role="status" aria-live="polite">

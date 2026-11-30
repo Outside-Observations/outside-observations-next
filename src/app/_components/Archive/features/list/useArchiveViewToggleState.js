@@ -11,6 +11,7 @@ import {
   readArchiveViewFromStorage,
 } from '@/app/_components/Archive/state/archiveStorage';
 import { trackArchiveViewSwitch, trackArchiveFiltersClear } from '@/app/_helpers/analytics/gtag';
+import { getFacetLabel } from '@/app/_components/Archive/state/useArchiveFacetFilter';
 
 function readStoredArchiveView() {
   if (typeof window === 'undefined') {
@@ -59,6 +60,7 @@ export function useArchiveCurrentView({ archiveContext, initialExternalView = 'i
 export function useArchiveViewToggleState({ archiveContext, initialExternalView = 'images', pathname }) {
   const { currentView, setExternalView } = useArchiveCurrentView({ archiveContext, initialExternalView });
   const [hasActiveFilters, setHasActiveFilters] = useState(false);
+  const [activeFilterLabel, setActiveFilterLabel] = useState(null);
 
   const handleSetView = useCallback((nextView) => {
     if (nextView !== 'images' && nextView !== 'list') {
@@ -80,7 +82,7 @@ export function useArchiveViewToggleState({ archiveContext, initialExternalView 
     if (archiveContext) {
       const hasSearch = archiveContext.searchStatus?.query !== null;
       const hasMoodTags = archiveContext.selectedMoodTags?.length > 0;
-      return hasSearch || hasMoodTags;
+      return hasSearch || hasMoodTags || Boolean(archiveContext.selectedFacet);
     }
 
     if (typeof window === 'undefined') {
@@ -94,14 +96,16 @@ export function useArchiveViewToggleState({ archiveContext, initialExternalView 
 
   const searchQuery = archiveContext?.searchStatus?.query;
   const moodTagsLength = archiveContext?.selectedMoodTags?.length;
+  const contextFacet = archiveContext?.selectedFacet;
 
   useEffect(() => {
     if (archiveContext) {
       const hasSearch = searchQuery !== null;
       const hasMoodTags = (moodTagsLength ?? 0) > 0;
-      setHasActiveFilters(hasSearch || hasMoodTags);
+      setHasActiveFilters(hasSearch || hasMoodTags || Boolean(contextFacet));
+      setActiveFilterLabel(getFacetLabel(contextFacet));
     }
-  }, [archiveContext, searchQuery, moodTagsLength]);
+  }, [archiveContext, searchQuery, moodTagsLength, contextFacet]);
 
   useEffect(() => {
     if (!archiveContext && typeof window !== 'undefined') {
@@ -116,9 +120,13 @@ export function useArchiveViewToggleState({ archiveContext, initialExternalView 
     }
 
     const handleFilterChange = (event) => {
-      const { hasActiveFilters: newHasActiveFilters } = event.detail || {};
-      if (typeof newHasActiveFilters === 'boolean') {
-        setHasActiveFilters(newHasActiveFilters);
+      const detail = event.detail || {};
+      if (typeof detail.hasActiveFilters === 'boolean') {
+        setHasActiveFilters(detail.hasActiveFilters);
+        if (!detail.hasActiveFilters) setActiveFilterLabel(null);
+      }
+      if ('activeFilterLabel' in detail) {
+        setActiveFilterLabel(detail.activeFilterLabel);
       }
     };
 
@@ -174,6 +182,7 @@ export function useArchiveViewToggleState({ archiveContext, initialExternalView 
   return {
     currentView,
     hasActiveFilters,
+    activeFilterLabel,
     handleSetView,
     handleClearFilters,
   };

@@ -1,0 +1,102 @@
+/* Editorial block at the top of the archive search results */
+
+.editorialResults {
+  /* Full width in the images grid, a plain block in the list view */
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+}
+
+/* Empty archive results: the block sits outside the grid, so it takes the
+   grid's own inset (see .containerContent in archive-page.module.css) */
+.editorialResultsStandalone {
+  padding: 37px calc(var(--padding) - var(--gap)) 0;
+}
+
+.editorialResultsLabel {
+  margin: 0;
+  padding: 0 var(--padding);
+  color: var(--nav-text-color);
+}
+
+/* Breathing room around "Editorial (N)": away from the column legend above
+   and from its rows below */
+.editorialResultsLabel:first-child {
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+
+/* "Archive" belongs to the entries that follow: a clear break after the
+   editorial rows, and close (not glued) to the first archive row */
+.editorialResultsArchiveLabel {
+  margin-top: 36px;
+  margin-bottom: 8px;
+}
+
+/* Images view: the grid puts a 10x column-gap row gap after the block.
+   Most of it is taken back so "Archive" sits just above the thumbnails. */
+[data-view='images'] .editorialResults {
+  margin-bottom: calc(var(--column-gap) * -8);
+}
+
+.editorialResultsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same 12-column grid as the archive rows and legend: date under Year,
+   title under Art Name, author under Source/Author, label under Type */
+.editorialResultsRow {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: var(--column-gap);
+  background-color: var(--gray-color);
+  color: var(--nav-text-color);
+  text-decoration: none;
+}
+
+.editorialResultsRow:hover,
+.editorialResultsRow:focus-visible {
+  background-color: var(--dark-gray-color);
+}
+
+.editorialResultsCell {
+  min-width: 0;
+  padding: 6px var(--padding) 7px;
+  /* One line per row, like the archive rows */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editorialResultsYear {
+  display: none;
+}
+
+.editorialResultsDate { grid-column: 1 / 2; }
+.editorialResultsTitle { grid-column: 2 / 4; }
+.editorialResultsAuthor { grid-column: 4 / 6; }
+.editorialResultsType { grid-column: 12 / 13; }
+
+@media screen and (max-width: 768px) {
+  /* The mobile grid's row gap is already small (2x column-gap) */
+  [data-view='images'] .editorialResults {
+    margin-bottom: 0;
+  }
+
+  /* Mirrors the mobile archive row: name, source, then year */
+  .editorialResultsTitle { grid-column: 1 / 4; order: 1; }
+  .editorialResultsAuthor { grid-column: 4 / 6; order: 2; }
+  .editorialResultsDate { grid-column: 6 / 7; order: 3; }
+  .editorialResultsType { display: none; }
+
+  /* The narrow Year column only fits the year */
+  .editorialResultsFullDate { display: none; }
+  .editorialResultsYear { display: inline; }
+}

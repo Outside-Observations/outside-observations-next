@@ -2,7 +2,9 @@
 
 import { getLocalStorage, setLocalStorage } from '@/app/_helpers/storage/localStorage';
 
-export const VIEW_STORAGE_KEY = 'outside-observations-archive-view';
+import { VIEW_STORAGE_KEY } from './archiveViewBoot';
+
+export { VIEW_STORAGE_KEY };
 export const VIEW_CHANGE_EVENT = 'outside-observations:archive-view-change';
 export const ARCHIVE_FILTERS_CLEAR_EVENT = 'outside-observations:archive-filters-clear';
 export const ARCHIVE_FILTERS_CHANGE_EVENT = 'outside-observations:archive-filters-change';
@@ -26,7 +28,10 @@ export function writeArchiveViewToStorage(view) {
   }
 
   setLocalStorage(VIEW_STORAGE_KEY, view);
+  // Kept in step with the archive page's boot script (archiveViewBoot.js)
+  document.documentElement.dataset.archiveView = view;
 }
+
 
 export function readArchiveViewFromStorage() {
   if (typeof window === 'undefined') {
@@ -53,10 +58,12 @@ export function setArchiveViewPreference(view) {
   }
 }
 
-export function dispatchArchiveFiltersChangeEvent(hasActiveFilters) {
+// `extra` carries optional details for listeners outside the archive
+// provider (the header): searchActive, activeFilterLabel.
+export function dispatchArchiveFiltersChangeEvent(hasActiveFilters, extra = {}) {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(ARCHIVE_FILTERS_CHANGE_EVENT, {
-      detail: { hasActiveFilters },
+      detail: { ...extra, hasActiveFilters },
     }));
   }
 }

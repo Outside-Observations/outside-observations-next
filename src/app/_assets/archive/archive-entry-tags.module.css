@@ -1,0 +1,117 @@
+/* Collapsed tags (list rows and entry detail bar) */
+
+.entryTags {
+  display: flex;
+  gap: 1ch;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.entryTagsNames {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "·" between the names and the count */
+.entryTagsSeparator {
+  flex: none;
+}
+
+/* "· +X others": rendered once per breakpoint, since the number of
+   visible tags (and so the count) differs */
+.entryTagsMoreGroup {
+  display: flex;
+  flex: none;
+  gap: 1ch;
+}
+
+.entryTagsMobileOnly {
+  display: none;
+}
+
+@media screen and (max-width: 768px) {
+  .entryTagDesktopOnly,
+  .entryTagsDesktopOnly {
+    display: none;
+  }
+
+  .entryTagsMobileOnly {
+    display: flex;
+  }
+}
+
+/* Never cut: the count must stay readable even in a narrow column.
+   Underlined like the site's other actionable text, so it reads as an
+   action and not as a tag named "19 others" (it opens the full list). */
+.entryTagsMore {
+  flex: none;
+  white-space: nowrap;
+  /* A solid 1px line under the whole label (a text underline came out too
+     faint at this size); a shadow keeps the row height unchanged */
+  box-shadow: inset 0 -1px 0 currentColor;
+}
+
+.entryTag,
+.entryTagsMore {
+  cursor: pointer;
+}
+
+.entryTag:hover,
+.entryTag:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Full tag list, opened from "+X others" (rendered in <body>).
+   Each tag is a small grey bubble, like the captions of the images view;
+   hovered, it takes the site's selection colors. */
+.tagsPopover {
+  position: fixed;
+  z-index: 1100;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 3px;
+  border-radius: var(--border-radius);
+  background-color: var(--bg-color);
+  color: var(--fg-color);
+}
+
+.tagsPopoverList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tagsPopoverTag {
+  padding: 4px 6px 5px;
+  border: none;
+  background-color: var(--gray-color);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.tagsPopoverTag:hover,
+.tagsPopoverTag:focus-visible {
+  background-color: var(--selection-background-color);
+  color: var(--selection-foreground-color);
+  outline: none;
+}
+
+/* Source/Author, clickable to filter by artist (ArchiveEntrySource) */
+.entrySource {
+  cursor: pointer;
+}
+
+.entrySource:hover,
+.entrySource:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

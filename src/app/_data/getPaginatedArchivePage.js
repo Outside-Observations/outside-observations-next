@@ -54,10 +54,42 @@ export function encodeArchivePageCursor(payload) {
   return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
 }
 
-function createSignature({ sortColumn, sortDirection, moodTags, searchIds, searchActive }) {
+function createSignature({ sortColumn, sortDirection, moodTags, searchIds, searchActive, tagSlug, artist }) {
   const sortedTags = [...moodTags].sort().join(',');
   const sortedSearchIds = [...searchIds].sort().join(',');
-  return `${sortColumn || 'updated'}|${sortDirection || 'desc'}|${sortedTags}|${searchActive ? 'search' : 'all'}|${sortedSearchIds}`;
+  return `${sortColumn || 'updated'}|${sortDirection || 'desc'}|${sortedTags}|${searchActive ? 'search' : 'all'}|${sortedSearchIds}|${tagSlug || ''}|${artist || ''}`;
+}
+
+// The tag picked in the archive (?tag=…): its slug, or its name for the AI
+// mood tags created without one. Tags and mood tags are shown merged by
+// name, so every tag document with the same name counts.
+const TAG_FILTER_QUERY = `*[_type == "tag" && (slug.current == $tagSlug || lower(name) == lower($tagSlug))][0]{
+  name,
+  "slug": slug.current,
+  "ids": *[_type == "tag" && lower(name) == lower(^.name)]._id
+}`;
+
+// Source/Author values came from an Excel import and ~60 of them carry stray
+// tabs or spaces ("Adam Birkan\t"), which split one artist in two. Matching
+// these variants keeps the filter on an indexed equality (fast), where a
+// trim or lower() on every entry took ~4 s.
+function getArtistValueVariants(artist) {
+  if (!artist) return [];
+  const edges = ['', '\t', '\t\t', ' '];
+  const variants = new Set();
+  for (const before of edges) {
+    for (const after of edges) {
+      variants.add(`${before}${artist}${after}`);
+    }
+  }
+  return [...variants];
+}
+
+async function resolveTagFilter(tagSlug) {
+  if (!tagSlug) return null;
+  const tag = await client.fetch(TAG_FILTER_QUERY, { tagSlug });
+  if (!tag?.name) return { slug: tagSlug, name: null, ids: [] };
+  return { slug: tagSlug, name: tag.name, ids: Array.isArray(tag.ids) ? tag.ids : [] };
 }
 
 function normaliseEntry(entry) {
@@ -197,6 +229,8 @@ export async function getPaginatedArchivePage({
   searchIds: rawSearchIds = [],
   searchActive: rawSearchActive = false,
   moodTags: rawMoodTags = [],
+  tagSlug: rawTagSlug = null,
+  artist: rawArtist = null,
 }) {
   const limit = Math.max(1, Math.min(MAX_LIMIT, Number(rawLimit) || DEFAULT_ARCHIVE_PAGE_LIMIT));
   const searchIds = Array.isArray(rawSearchIds)
@@ -206,8 +240,24 @@ export async function getPaginatedArchivePage({
     ? rawMoodTags.filter((tag) => typeof tag === 'string' && tag.trim().length > 0)
     : [];
   const searchActive = rawSearchActive === true || searchIds.length > 0;
+  const tagSlug =
+    typeof rawTagSlug === 'string' && rawTagSlug.trim().length > 0 ? rawTagSlug.trim() : null;
+  const tagFilter = await resolveTagFilter(tagSlug);
+  // Artist filter: there is no artist field yet, Source/Author stands in.
+  // Exact match on purpose: the value comes from a clicked Source/Author,
+  // and lower() on both sides made Sanity scan every entry (~4 s).
+  const artist =
+    typeof rawArtist === 'string' && rawArtist.trim().length > 0 ? rawArtist.trim() : null;
 
-  const signature = createSignature({ sortColumn, sortDirection, moodTags, searchIds, searchActive });
+  const signature = createSignature({
+    sortColumn,
+    sortDirection,
+    moodTags,
+    searchIds,
+    searchActive,
+    tagSlug,
+    artist,
+  });
   const parsedCursor = decodeCursor(cursor);
   const cursorOffset =
     parsedCursor &&
@@ -223,6 +273,9 @@ export async function getPaginatedArchivePage({
   const baseFilter = `*[_type == "archiveEntry"
     && (!defined($hasSearchFilter) || !$hasSearchFilter || _id in $searchIds)
     && (!defined($hasMoodFilter) || !$hasMoodFilter || count((aiMoodTags[]->name)[@ in $moodTags]) > 0)
+    && (!defined($hasTagFilter) || !$hasTagFilter || references($tagIds))
+    && (!defined($hasArtistFilter) || !$hasArtistFilter
+      || metadata.source in $artistValues || source in $artistValues)
   ]`;
 
   const archiveCountQuery = `count(${baseFilter})`;
@@ -232,6 +285,11 @@ export async function getPaginatedArchivePage({
     hasMoodFilter: moodTags.length > 0,
     searchIds,
     moodTags,
+    hasTagFilter: Boolean(tagFilter),
+    // An unknown slug matches nothing rather than everything
+    tagIds: tagFilter?.ids?.length ? tagFilter.ids : ['__no-tag__'],
+    hasArtistFilter: Boolean(artist),
+    artistValues: getArtistValueVariants(artist),
   };
 
   const [archiveCountRaw, collaboration] = await Promise.all([
@@ -240,7 +298,8 @@ export async function getPaginatedArchivePage({
   ]);
   const archiveCount = Number.isFinite(Number(archiveCountRaw)) ? Number(archiveCountRaw) : 0;
 
-  const hasActiveFilter = searchActive || moodTags.length > 0;
+  const hasActiveFilter =
+    searchActive || moodTags.length > 0 || Boolean(tagFilter) || Boolean(artist);
   const widlineItems = hasActiveFilter ? [] : toWidlineMediaItems(collaboration);
   const slots = getDeterministicSlots(archiveCount, widlineItems.length, [
     collaboration?._id || 'widline-cadet',
@@ -294,5 +353,6 @@ export async function getPaginatedArchivePage({
     nextCursor,
     total: windowResult.totalMergedCount,
     limit,
+    tag: tagFilter ? { slug: tagFilter.slug, name: tagFilter.name } : null,
   };
 }

@@ -1,5 +1,6 @@
-import ArchiveHero from '@/app/_components/Archive/features/list/ArchiveHero';
+import ArchiveScrollForwarder from '@/app/_components/Archive/features/list/ArchiveScrollForwarder';
 import ArchiveListContent from '@/app/_components/Archive/features/list/ArchiveListContent';
+import { ARCHIVE_VIEW_BOOT_SCRIPT } from '@/app/_components/Archive/state/archiveViewBoot';
 import { ErrorBoundary } from '@/app/_components/shared/error/ErrorBoundary';
 import { ArchiveErrorFallback } from '@/app/_components/shared/error/ErrorFallbacks';
 import { SITE_NAME, SITE_URL } from '@/lib/siteUrl';
@@ -63,7 +64,8 @@ export default function Archive() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }}
       />
-      <ArchiveHero />
+      <script dangerouslySetInnerHTML={{ __html: ARCHIVE_VIEW_BOOT_SCRIPT }} />
+      <ArchiveScrollForwarder />
       <ArchiveListContent />
     </ErrorBoundary>
   );

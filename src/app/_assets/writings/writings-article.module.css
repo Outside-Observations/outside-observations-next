@@ -14,6 +14,35 @@
   padding-top: var(--archive-container-top-margin);
 }
 
+/* Way back (WritingsBackButton): bubble fixed under the logo on desktop,
+   left edges aligned (the logo sits at left: 51px, nav.module.css).
+   On a phone it sits in the toolbar row and scrolls away. */
+.backButton {
+  position: fixed;
+  top: calc(34px + 41px + 28px);
+  left: 51px;
+  z-index: 2;
+  height: var(--bubble-height);
+  padding: 0 var(--padding);
+  display: flex;
+  align-items: center;
+  border: none;
+  border-radius: var(--border-radius);
+  background-color: var(--light-gray-color);
+  color: var(--nav-text-color);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media screen and (max-width: 768px) {
+  .backButton {
+    position: absolute;
+    left: var(--padding);
+    top: calc(var(--mobile-header-top) + 41px + 8px + var(--bubble-height) + 20px);
+  }
+}
+
 .header {
   display: grid;
   grid-template-columns: repeat(var(--columns), 1fr);

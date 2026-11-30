@@ -15,7 +15,9 @@ export function toOrderedUniqueIds(itemIds) {
   return orderedUniqueIds;
 }
 
-export function createArchiveSearchPayload(itemIds, searchQuery) {
+// editorialResults: articles matched by the header search, kept in the
+// status so they survive the session restore like the rest of the search.
+export function createArchiveSearchPayload(itemIds, searchQuery, editorialResults = []) {
   const orderedUniqueIds = toOrderedUniqueIds(itemIds);
   return {
     resultsState:
@@ -31,6 +33,7 @@ export function createArchiveSearchPayload(itemIds, searchQuery) {
         matches: orderedUniqueIds.length,
         threshold: 0.1,
       },
+      editorialResults: Array.isArray(editorialResults) ? editorialResults : [],
       error: null,
     },
   };

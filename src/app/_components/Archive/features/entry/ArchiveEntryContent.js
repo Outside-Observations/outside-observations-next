@@ -3,6 +3,8 @@ import { getEntryPosterSize } from '@/app/_components/Archive/features/entry/ent
 import ArchiveEntryVideo from './ArchiveEntryVideo';
 import { ProtectedMediaWrapper } from './ProtectedMediaWrapper';
 import styles from '@app/_assets/archive/archive-entry.module.css';
+import ArchiveEntryTags from './ArchiveEntryTags';
+import ArchiveEntrySource from './ArchiveEntrySource';
 
 function resolveEntryAlt(entry) {
   const described = (entry?.aiDescription || '').trim();
@@ -70,7 +72,7 @@ export function ArchiveEntryArticle({ entry, headingId }) {
     return (
       <article className={styles.archiveEntryVisualContainer}>
         {textMarkup && (
-          <div className={styles.archiveEntryVisualTextWrapper}>
+          <div className={styles.archiveEntryVisualTextWrapper} data-collection-slide data-collection-text>
             {renderTextMarkup(textMarkup)}
           </div>
         )}
@@ -89,6 +91,8 @@ export function ArchiveEntryArticle({ entry, headingId }) {
               key={image._id || index}
               id={`ve-image-${index}`}
               className={`${styles.archiveEntryVisualImageWrapper} ${styles[layout]}`}
+              data-collection-slide
+              data-collection-image
             >
               <div className={styles.archiveEntryModalContentWrapper}>
                 <div className={styles.archiveEntryModalBody}>
@@ -232,7 +236,6 @@ export function ArchiveEntryArticle({ entry, headingId }) {
 
 export function ArchiveEntryMetadata({ entry }) {
   const metadata = entry.metadata || {}
-  const isVisualEssay = entry.mediaType === 'visualEssay';
   // Handle year as object with {value, isEstimate} structure or legacy string/number
   const year = metadata.year?.value ?? entry.year ?? '–'
   const artName = metadata.artName || entry.artName
@@ -273,14 +276,11 @@ export function ArchiveEntryMetadata({ entry }) {
       <div className={`${styles.archiveEntryModalAsideContentItem} ${styles.archiveEntryModalAsideArtName}`}>
         <p>{artName}</p>
       </div>
-      <div className={`${styles.archiveEntryModalAsideContentItem} ${styles.archiveEntryModalAsideFileName}`}>
-        <p>{isVisualEssay ? '–' : (entry.metadata?.source || entry.source || '–')}</p>
-      </div>
       <div className={`${styles.archiveEntryModalAsideContentItem} ${styles.archiveEntryModalAsideSource}`}>
-        <p>{(entry.metadata?.tags || entry.tags || []).filter(Boolean).map((tag) => tag?.name).filter(Boolean).join(', ')}</p>
+        <ArchiveEntrySource entry={entry} />
       </div>
       <div className={`${styles.archiveEntryModalAsideContentItem} ${styles.archiveEntryModalAsideTags}`}>
-        <p>{((entry.aiMoodTags || []).filter(Boolean).map((tag) => tag?.name).filter(Boolean).join(', ') || '–')}</p>
+        <ArchiveEntryTags entry={entry} />
       </div>
       <div className={`${styles.archiveEntryModalAsideContentItem} ${styles.archiveEntryModalAsideType}`}>
         <p>

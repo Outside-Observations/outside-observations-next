@@ -31,11 +31,6 @@ export default function ArchiveListLegend({ hasEntries, sortableLegendColumns, t
         </div>
       </div>
       <div className={styles.containerLegendColumn}>
-        <div className={styles.containerLegendColumnItem}>
-          <p>Mood Tags</p>
-        </div>
-      </div>
-      <div className={styles.containerLegendColumn}>
         <button
           type="button"
           className={styles.containerLegendColumnButton}

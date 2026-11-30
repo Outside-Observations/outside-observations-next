@@ -1,17 +1,77 @@
 /* Global body styles moved to globals.css to fix CSS module syntax error */
 
-.archiveEntryCloseButton {
+/* "Return to Archive" + "Menu", top left of an entry */
+.archiveEntryTopBar {
   position: fixed;
   top: var(--padding);
   left: var(--padding);
+  z-index: 1001;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
+}
+
+.archiveEntryTopButton {
   height: 23px;
   padding: 0 var(--padding);
-  background-color: var(--bg-color);
   display: flex;
   align-items: center;
-  z-index: 1001;
-  pointer-events: none;
+  gap: 6px;
+  border: none;
+  border-radius: 0;
+  background-color: var(--bg-color);
+  color: var(--fg-color);
+  font: inherit;
+  cursor: pointer;
 }
+
+/* No hover effect on these buttons (design choice) */
+
+.archiveEntryMenu[data-open="true"] > .archiveEntryTopButton {
+  background-color: var(--white-color);
+}
+
+.archiveEntryMenu {
+  position: relative;
+}
+
+.archiveEntryMenu[data-open="true"] :global([aria-hidden="true"]) {
+  transform: rotate(180deg);
+}
+
+/* Tight stack of bubbles, same 3px spacing as the tag bubbles */
+.archiveEntryMenuList {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.archiveEntryMenuList[hidden] {
+  display: none;
+}
+
+.archiveEntryMenuItem {
+  height: 23px;
+  padding: 0 var(--padding);
+  display: flex;
+  align-items: center;
+  border: none;
+  background-color: var(--bg-color);
+  color: var(--fg-color);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+
 
 .archiveEntryBackdrop {
   position: fixed;
@@ -268,6 +328,12 @@
   pointer-events: auto;
 }
 
+/* While the mouse drags the collection (ArchiveVisualEssayScroller) */
+.archiveEntryContentWrapper[data-entry-type="visualEssay"][data-dragging="true"] {
+  cursor: grabbing;
+  user-select: none;
+}
+
 .archiveEntryVisualContainer {
   display: flex;
   column-gap: var(--column-gap);
@@ -419,15 +485,12 @@
   grid-column: 4 / 6;
 }
 
+/* Single Tags column (editorial + mood tags merged) */
 .archiveEntryModalAsideContentItem:nth-child(4) {
-  grid-column: 6 / 9;
+  grid-column: 6 / 12;
 }
 
 .archiveEntryModalAsideContentItem:nth-child(5) {
-  grid-column: 9 / 12;
-}
-
-.archiveEntryModalAsideContentItem:nth-child(6) {
   grid-column: 12 / 13;
   width: calc(100% + 6px + 5px);
   right: 3px;
@@ -439,8 +502,8 @@
     flex-direction: column;
   }
 
-  .archiveEntryModalAsideFileName,
-  .archiveEntryModalAsideTags,
+  /* On a phone the detail bar shows name, tags and year (no author) */
+  .archiveEntryModalAsideSource,
   .archiveEntryModalAsideType {
     display: none;
   }
@@ -452,7 +515,7 @@
     right: 8px;
   }
 
-  .archiveEntryModalAsideContentItem.archiveEntryModalAsideSource {
+  .archiveEntryModalAsideContentItem.archiveEntryModalAsideTags {
     order: 2;
     grid-column: 4 / 6;
   }

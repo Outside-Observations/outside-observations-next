@@ -25,7 +25,6 @@
   /* Fonts */
   --font-family: 'courier', monospace;
   --oracle-font-family: var(--font-oracle, 'Arial'), sans-serif;
-  --archive-hero-block: 0px;
   /* Announcement strip at the top (AnnouncementBar), 0 once closed */
   --announcement-height: var(--bubble-height);
   --font-weight: 400;
@@ -96,21 +95,6 @@
   }
 }
 
-
-/* The archive index carries the hero title, everything below shifts down.
-   --hero-progress (written by ArchiveHero while the grid scrolls) scrubs the
-   reserved space back to zero, so the rows follow the gesture. */
-body[data-page="archive"] {
-  /* Title height (one line) + the gap above the view toggles */
-  --archive-hero-base: 111px;
-  --archive-hero-block: calc(var(--archive-hero-base) * (1 - var(--hero-progress, 0)));
-}
-
-@media screen and (max-width: 768px) {
-  body[data-page="archive"] {
-    --archive-hero-base: 66px;
-  }
-}
 
 html[data-announcement="hidden"] {
   --announcement-height: 0px;

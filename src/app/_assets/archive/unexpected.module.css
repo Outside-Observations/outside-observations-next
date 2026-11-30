@@ -150,10 +150,15 @@
   cursor: pointer;
 }
 
+/* While the new pair loads (UnexpectedConnectionsComparison) */
+.unexpectedConnectionsRefreshBtn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 @media (hover: hover) {
-  .unexpectedConnectionsRefreshBtn:hover {
+  .unexpectedConnectionsRefreshBtn:not(:disabled):hover {
     text-transform: uppercase;
-    font-style: italic;
     font-weight: 700;
   }
 }

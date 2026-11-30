@@ -124,7 +124,6 @@
   :global(.help-nav) .navBubble:hover,
   .backToArchiveButton .navBubble:hover {
     font-weight: 700;
-    font-style: italic;
     /* text-decoration: underline; */
     text-transform: uppercase;
   }
@@ -326,7 +325,7 @@
   display: none;
   width: fit-content;
   position: fixed;
-  top: calc(34px + 41px + 28px + var(--archive-hero-block, 0px));
+  top: calc(34px + 41px + 28px);
   left: var(--padding);
 }
 
@@ -347,6 +346,11 @@
 :global(body[data-page="archive"]) .archiveNavOption {
   display: flex;
   gap: 6px;
+}
+
+/* The selected view is a state, not an action: no pointer on it */
+.archiveViewToggleButton[aria-pressed="true"] {
+  cursor: default;
 }
 
 :global(body[data-page="archive"]) .archiveViewToggleButton[aria-pressed="true"] {
@@ -977,7 +981,7 @@
 .headerSearchInput::placeholder {
   color: var(--nav-text-color);
   opacity: 1;
-  transition: opacity 0.4s var(--transition-effect);
+  transition: opacity var(--hint-fade-duration, 0.6s) var(--transition-effect);
 }
 
 /* Between two hints: the text fades out, changes, then fades back in */
@@ -1046,8 +1050,9 @@
     margin: 0 14px;
   }
 
+  /* Wide enough for the default prompt "Search the Archive and Editorial." */
   .headerSearchInput {
-    width: 110px;
+    width: 160px;
   }
 }
 
@@ -1059,8 +1064,11 @@
     margin: 0;
   }
 
+  /* Same row as the archive view toggles, pinned to the right: the toggles
+     grow (Size, Clear, active filter), a fixed left offset collided with them */
   :global(body[data-page="archive"]) .headerSearch {
-    left: 215px;
+    left: auto;
+    right: var(--padding);
   }
 }
 
@@ -1171,7 +1179,7 @@
 
   .archiveNavOptions {
     position: static;
-    margin-top: calc(20px + var(--archive-hero-block, 0px));
+    margin-top: calc(20px);
     margin-left: 0;
     flex-wrap: wrap;
     row-gap: 8px;
@@ -1527,7 +1535,7 @@
      own blur), and inert. z-index -1 keeps it under the modal pieces. */
   :global(body.mobile-nav-open) .archiveNavOptions {
     position: fixed;
-    top: calc(var(--mobile-header-top) + 41px + 8px + var(--bubble-height) + 1px + 20px + var(--archive-hero-block, 0px));
+    top: calc(var(--mobile-header-top) + 41px + 8px + var(--bubble-height) + 1px + 20px);
     left: 10px;
     right: 10px;
     margin: 0;

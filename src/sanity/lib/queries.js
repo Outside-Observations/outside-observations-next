@@ -19,7 +19,8 @@ export const ARCHIVE_ENTRIES_LIST_QUERY = defineQuery(`*[_type == "archiveEntry"
     contentWarning,
     tags[]->{
       _id,
-      name
+      name,
+      "slug": slug.current
     }
   },
   year,
@@ -32,7 +33,8 @@ export const ARCHIVE_ENTRIES_LIST_QUERY = defineQuery(`*[_type == "archiveEntry"
   source,
   tags[]->{
     _id,
-    name
+    name,
+    "slug": slug.current
   },
   mediaType,
   video{
@@ -53,7 +55,8 @@ export const ARCHIVE_ENTRIES_LIST_QUERY = defineQuery(`*[_type == "archiveEntry"
   },
   aiMoodTags[]->{
     _id,
-    name
+    name,
+    "slug": slug.current
   },
   // Fetch all visual essay images but without aiDescription/aiMoodTags (lighter payload)
   visualEssayImages[]->{
@@ -85,7 +88,7 @@ export const ARCHIVE_PAGE_ENTRIES_QUERY = defineQuery(`*[_type == "archiveEntry"
     artName,
     source,
     contentWarning,
-    tags[]->{ name }
+    tags[]->{ name, "slug": slug.current }
   },
   year,
   slug { current },
@@ -107,7 +110,7 @@ export const ARCHIVE_PAGE_ENTRIES_QUERY = defineQuery(`*[_type == "archiveEntry"
     'lqip': asset->metadata.lqip,
     'dimensions': asset->metadata.dimensions
   },
-  aiMoodTags[]->{ name },
+  aiMoodTags[]->{ name, "slug": slug.current },
   visualEssayImages[]->{
     _id,
     image{
@@ -139,7 +142,7 @@ export const ARCHIVE_PAGE_ENTRY_PREVIEW_PROJECTION = `
     artName,
     source,
     contentWarning,
-    tags[]->{ name }
+    tags[]->{ name, "slug": slug.current }
   },
   year,
   slug { current },
@@ -161,7 +164,7 @@ export const ARCHIVE_PAGE_ENTRY_PREVIEW_PROJECTION = `
     'lqip': asset->metadata.lqip,
     'dimensions': asset->metadata.dimensions
   },
-  aiMoodTags[]->{ name },
+  aiMoodTags[]->{ name, "slug": slug.current },
   // Keep visual essay payload lightweight: first image only for archive previews.
   "visualEssayPreviewImage": visualEssayImages[0]->{
     _id,
@@ -199,7 +202,8 @@ export const ARCHIVE_ENTRIES_QUERY = defineQuery(`*[_type == "archiveEntry"] | o
     contentWarning,
     tags[]->{
       _id,
-      name
+      name,
+      "slug": slug.current
     }
   },
   year,
@@ -212,7 +216,8 @@ export const ARCHIVE_ENTRIES_QUERY = defineQuery(`*[_type == "archiveEntry"] | o
   source,
   tags[]->{
     _id,
-    name
+    name,
+    "slug": slug.current
   },
   mediaType,
   video{
@@ -233,7 +238,8 @@ export const ARCHIVE_ENTRIES_QUERY = defineQuery(`*[_type == "archiveEntry"] | o
   },
   aiMoodTags[]->{
     _id,
-    name
+    name,
+    "slug": slug.current
   },
   aiDescription,
   visualEssayImages[]->{
@@ -253,7 +259,8 @@ export const ARCHIVE_ENTRIES_QUERY = defineQuery(`*[_type == "archiveEntry"] | o
     aiDescription,
     aiMoodTags[]->{
       _id,
-      name
+      name,
+      "slug": slug.current
     }
   }
 }`)
@@ -272,7 +279,8 @@ export const ARCHIVE_ENTRY_QUERY = defineQuery(`*[_type == "archiveEntry" && (sl
     contentWarning,
     tags[]->{
       _id,
-      name
+      name,
+      "slug": slug.current
     }
   },
   year,
@@ -283,7 +291,8 @@ export const ARCHIVE_ENTRY_QUERY = defineQuery(`*[_type == "archiveEntry" && (sl
   allowImageIndexing,
   tags[]->{
     _id,
-    name
+    name,
+    "slug": slug.current
   },
   mediaType,
   video{
@@ -304,7 +313,8 @@ export const ARCHIVE_ENTRY_QUERY = defineQuery(`*[_type == "archiveEntry" && (sl
   },
   aiMoodTags[]->{
     _id,
-    name
+    name,
+    "slug": slug.current
   },
   aiDescription,
   visualEssayImages[]->{
@@ -324,7 +334,8 @@ export const ARCHIVE_ENTRY_QUERY = defineQuery(`*[_type == "archiveEntry" && (sl
     aiDescription,
     aiMoodTags[]->{
       _id,
-      name
+      name,
+      "slug": slug.current
     }
   },
   textMarkup,
@@ -570,6 +581,26 @@ export const ARCHIVE_ENTRIES_TEXT_SEARCH_IDS_QUERY = defineQuery(
   }`
 )
 
+// Header search, Editorial side: published articles whose title, excerpt,
+// author or body text matches the same prefix term as the archive search.
+export const WRITINGS_TEXT_SEARCH_QUERY = defineQuery(
+  `*[_type == "writingArticle"
+    && defined(slug.current)
+    && publishedAt <= now()
+    && (
+      title match $term
+      || excerpt match $term
+      || author->name match $term
+      || body[].text[].children[].text match $term
+    )] | order(publishedAt desc) [0...$limit] {
+    _id,
+    title,
+    "slug": slug.current,
+    publishedAt,
+    "authorName": author->name
+  }`
+)
+
 // Shared by the article page, its draft preview and the infinite reader, so
 // the three always render the same blocks.
 const WRITING_IMAGE_PROJECTION = `{
@@ -628,12 +659,7 @@ export const WRITINGS_LIST_QUERY = defineQuery(
     "slug": slug.current,
     publishedAt,
     excerpt,
-    "authorName": author->name,
-    coverImage {
-      asset,
-      'lqip': asset->metadata.lqip,
-      'dimensions': asset->metadata.dimensions
-    }
+    "authorName": author->name
   }`
 )
 

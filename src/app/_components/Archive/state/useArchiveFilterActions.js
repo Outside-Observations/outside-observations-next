@@ -23,6 +23,7 @@ export function useArchiveFilterActions({
   setSearchStatus,
   setSelectedMoodTags,
   setSortingWithStorage,
+  clearFacet,
 }) {
   const applySearchPayload = useCallback((payload) => {
     if (!payload) {
@@ -32,6 +33,7 @@ export function useArchiveFilterActions({
     const clearedMoodTags = [];
     setSelectedMoodTags(clearedMoodTags);
     writeToSessionStorage(SESSION_STORAGE_KEYS.MOOD_TAGS, clearedMoodTags);
+    clearFacet();
 
     setSearchResultsState(payload.resultsState);
     writeToSessionStorage(SESSION_STORAGE_KEYS.SEARCH_RESULTS, payload.resultsState);
@@ -47,7 +49,7 @@ export function useArchiveFilterActions({
       const hasActiveFilters = payload.statusState?.query !== null;
       dispatchArchiveFiltersChangeEvent(hasActiveFilters);
     }
-  }, [pathname, searchQueryRef, setSearchResultsState, setSearchStatus, setSelectedMoodTags, setSortingWithStorage]);
+  }, [clearFacet, pathname, searchQueryRef, setSearchResultsState, setSearchStatus, setSelectedMoodTags, setSortingWithStorage]);
 
   const setSearchFromPayload = useCallback((payload) => {
     if (!payload) {
@@ -118,12 +120,13 @@ export function useArchiveFilterActions({
     });
 
     clearSearch(true);
+    clearFacet();
 
     if (pathname === '/archive' && typeof window !== 'undefined') {
       const hasActiveFilters = nextMoodTags.length > 0;
       dispatchArchiveFiltersChangeEvent(hasActiveFilters);
     }
-  }, [clearSearch, pathname, router, setSelectedMoodTags]);
+  }, [clearSearch, clearFacet, pathname, router, setSelectedMoodTags]);
 
   const setMoodTags = useCallback((nextMoodTags) => {
     if (pathname !== '/archive') {
@@ -135,10 +138,11 @@ export function useArchiveFilterActions({
     writeToSessionStorage(SESSION_STORAGE_KEYS.MOOD_TAGS, tags);
     selectedMoodTagsRef.current = tags;
     clearSearch(true);
+    clearFacet();
     if (pathname === '/archive' && typeof window !== 'undefined') {
       dispatchArchiveFiltersChangeEvent(tags.length > 0);
     }
-  }, [clearSearch, pathname, router, selectedMoodTagsRef, setSelectedMoodTags]);
+  }, [clearSearch, clearFacet, pathname, router, selectedMoodTagsRef, setSelectedMoodTags]);
 
   const clearMoodTag = useCallback(() => {
     const cleared = [];
@@ -153,9 +157,10 @@ export function useArchiveFilterActions({
   }, [pathname, searchQueryRef, selectedMoodTagsRef, setSelectedMoodTags]);
 
   const clearAllFilters = useCallback(() => {
+    clearFacet();
     clearSearch();
     clearMoodTag();
-  }, [clearSearch, clearMoodTag]);
+  }, [clearSearch, clearMoodTag, clearFacet]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || pathname !== '/archive') {

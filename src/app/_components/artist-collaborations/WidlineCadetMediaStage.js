@@ -102,19 +102,24 @@ function MediaItem({ item, index, mediaIndex, cycleIndex, collaborationTitle }) 
   );
 }
 
+// Shared across visits (the provider outlives the page): whether the radio
+// player that is open now was opened by the Widline page.
+let radioOpenedByWidline = false;
+
 export default function WidlineCadetMediaStage({
   backgroundMedia = [],
   foregroundMedia = [],
   richTextBlocks = [],
   collaborationTitle,
 }) {
-  const { isOpen: isRadioOpen, openRadio } = useRadioIframe();
+  const { isOpen: isRadioOpen, openRadio, closeRadio } = useRadioIframe();
   const stageRef = useRef(null);
   const backgroundRef = useRef(null);
   const foregroundRef = useRef(null);
   const didAttemptAutoOpenRadioRef = useRef(false);
   const [computedMinHeight, setComputedMinHeight] = useState(null);
 
+  // The page opens the radio player on arrival
   useEffect(() => {
     if (didAttemptAutoOpenRadioRef.current) {
       return;
@@ -123,8 +128,27 @@ export default function WidlineCadetMediaStage({
     didAttemptAutoOpenRadioRef.current = true;
     if (!isRadioOpen) {
       openRadio();
+      radioOpenedByWidline = true;
+    } else {
+      // Already playing from elsewhere: the visitor's player, not ours
+      radioOpenedByWidline = false;
     }
   }, [isRadioOpen, openRadio]);
+
+  // Leaving the page (Archive, Labs...): the player it opened is closed, so
+  // the music stops instead of playing on from a hidden player. A player the
+  // visitor opened themselves is left alone.
+  const isRadioOpenRef = useRef(isRadioOpen);
+  isRadioOpenRef.current = isRadioOpen;
+
+  useEffect(() => () => {
+    // Flag reset only here: dev StrictMode runs this cleanup once on mount,
+    // before the player has opened
+    if (radioOpenedByWidline && isRadioOpenRef.current) {
+      closeRadio();
+      radioOpenedByWidline = false;
+    }
+  }, [closeRadio]);
 
   useEffect(() => {
     const backgroundElement = backgroundRef.current;

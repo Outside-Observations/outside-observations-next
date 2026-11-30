@@ -1,45 +1,9 @@
-/* Big hero title on the archive index, fixed between the menu and the view
-   toggles. Everything below shifts down by --archive-hero-block. */
-.archiveHero {
-  position: fixed;
-  /* Optically centred between the menu and the view toggles */
-  top: calc(34px + 41px + 35px);
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  font-family: var(--oracle-font-family);
-  font-weight: 700;
-  /* One line, smaller than the other page titles: the grid is the content */
-  font-size: 65px;
-  line-height: 0.95;
-  letter-spacing: -0.07em;
-  white-space: nowrap;
-  pointer-events: none;
-  /* Under the grid container (z-index 1): while scrubbing out, the title
-     slides behind the filters and the images, not over them. */
-  z-index: 0;
-  /* Scrubbed by --hero-progress (0 at rest, 1 after 200px of grid scroll):
-     the title follows the gesture instead of toggling at a threshold. */
-  opacity: calc(1 - var(--hero-progress, 0));
-  transform: translateY(calc(var(--hero-progress, 0) * -60px));
-}
-
-@media screen and (max-width: 768px) {
-  /* Still one line on a phone: scales down with the width on the narrowest */
-  .archiveHero {
-    /* Follows the mobile header, which starts lower under the announcement */
-    top: calc(var(--mobile-header-top) + 41px + 38px);
-    font-size: min(30px, 8.3vw);
-  }
-}
-
 .container {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
   padding: 0 var(--gap);
-  margin-top: calc(var(--archive-container-top-margin) + var(--archive-hero-block, 0px));
+  margin-top: var(--archive-container-top-margin);
   position: relative;
   z-index: 1;
   transition: margin-top var(--transition-time) var(--transition-effect);
@@ -82,19 +46,19 @@
   overflow: visible;
 }
 
-.itemContainer:nth-child(odd) {
+.itemContainer:nth-child(odd of .itemContainer) {
   --item-background-color: var(--dark-gray-color);
 }
 
-.itemContainer:nth-child(odd)[data-visited="true"] {
+.itemContainer:nth-child(odd of .itemContainer)[data-visited="true"] {
   --item-background-color: var(--dark-pink-color);
 }
 
-.itemContainer:nth-child(even) {
+.itemContainer:nth-child(even of .itemContainer) {
   --item-background-color: var(--gray-color);
 }
 
-.itemContainer:nth-child(even)[data-visited="true"] {
+.itemContainer:nth-child(even of .itemContainer)[data-visited="true"] {
   --item-background-color: var(--pink-color);
 }
 
@@ -203,21 +167,16 @@
   grid-column: 4 / 6;
 }
 
+/* Single Tags column (editorial + mood tags merged) */
 .itemColumn:nth-child(4),
 .containerLegendColumn:nth-child(4),
 .archiveEntryModalAsideContentItem:nth-child(4) {
-  grid-column: 6 / 9;
+  grid-column: 6 / 12;
 }
 
 .itemColumn:nth-child(5),
 .containerLegendColumn:nth-child(5),
 .archiveEntryModalAsideContentItem:nth-child(5) {
-  grid-column: 9 / 12;
-}
-
-.itemColumn:nth-child(6),
-.containerLegendColumn:nth-child(6),
-.archiveEntryModalAsideContentItem:nth-child(6) {
   grid-column: 12 / 13;
   width: calc(100% + 6px + 5px);
   right: 3px;
@@ -536,6 +495,28 @@
   animation: archiveLoadingPulse 1.2s ease-in-out infinite;
 }
 
+/* Full page load for a visitor who picked List: the server-rendered images
+   grid stays hidden until the list replaces it (archiveViewBoot.js) */
+:global(html[data-archive-view="list"]) .container[data-view="images"] {
+  visibility: hidden;
+}
+
+/* Shown over the hidden results while a new filter, search or sort loads */
+.archiveRefreshingState {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  padding: calc(var(--padding) * 6) var(--padding);
+  text-align: center;
+  pointer-events: none;
+}
+
+.archiveRefreshingState p {
+  margin: 0;
+}
+
 .archiveEmptyState {
   padding: calc(var(--padding) * 6) var(--padding);
   text-align: center;
@@ -587,7 +568,7 @@
     max-height: calc(100dvh - var(--gap) - var(--archive-container-top-margin));
   }
 
-  .itemColumnFileName, .itemColumnType, .itemColumnTags, .itemColumnMoodTags {
+  .itemColumnFileName, .itemColumnType, .itemColumnTags {
     display: none;
   }
 

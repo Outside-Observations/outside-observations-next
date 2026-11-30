@@ -13,6 +13,8 @@ import { useContentWarningConsent } from '@/app/_contexts/archive/ContentWarning
 import { saveArchiveScrollPosition } from '@/app/_hooks/archive/useArchiveScrollPosition';
 import { trackArchiveEntryClickFromEntry } from '@/app/_helpers/analytics/gtag';
 import styles from '@app/_assets/archive/archive-page.module.css';
+import ArchiveEntryTags from '@/app/_components/Archive/features/entry/ArchiveEntryTags';
+import ArchiveEntrySource from '@/app/_components/Archive/features/entry/ArchiveEntrySource';
 
 function ArchiveEntryListRow({
   entry,
@@ -98,7 +100,7 @@ function ArchiveEntryListRow({
       </div>
       <div className={`${styles.itemColumn} ${styles.itemColumnSource}`}>
         <div className={styles.itemColumnContent}>
-          <p>{isVisualEssay ? '–' : (entry.metadata?.source || entry.source || '–')}</p>
+          <ArchiveEntrySource entry={entry} inRow />
         </div>
         <div className={styles.itemPoster}>
           {entry.mediaType === 'visualEssay' ? (
@@ -148,12 +150,7 @@ function ArchiveEntryListRow({
       </div>
       <div className={`${styles.itemColumn} ${styles.itemColumnTags}`}>
         <div className={styles.itemColumnContent}>
-          <p>{(entry.metadata?.tags || entry.tags || []).filter(Boolean).map((tag) => tag?.name).filter(Boolean).join(', ')}</p>
-        </div>
-      </div>
-      <div className={`${styles.itemColumn} ${styles.itemColumnMoodTags}`}>
-        <div className={styles.itemColumnContent}>
-          <p>{((entry.aiMoodTags || []).filter(Boolean).map((tag) => tag?.name).filter(Boolean).join(', ') || '–')}</p>
+          <ArchiveEntryTags entry={entry} />
         </div>
       </div>
       <div className={`${styles.itemColumn} ${styles.itemColumnType}`}>

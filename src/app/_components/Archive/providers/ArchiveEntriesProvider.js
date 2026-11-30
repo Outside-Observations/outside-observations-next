@@ -20,6 +20,7 @@ import {
   useSyncArchiveFilterRefs,
   useArchiveFilterActions,
 } from '../state/archiveEntriesProviderHooks';
+import { buildArchiveFacetUrl, getFacetLabel, useArchiveFacetFilter } from '../state/useArchiveFacetFilter';
 
 const ArchiveEntriesContext = createContext(null);
 const ROWS_PER_PAGE = 10;
@@ -93,6 +94,7 @@ export default function ArchiveEntriesProvider({
   const searchQueryRef = useRef(null);
   const router = useRouter();
   const pathname = usePathname();
+  const { selectedFacet, applyFacet, clearFacet, setFacetName } = useArchiveFacetFilter({ pathname });
   const requestIdRef = useRef(0);
   const fetchAbortRef = useRef(null);
   const pageSizeBucketRef = useRef(
@@ -169,7 +171,32 @@ export default function ArchiveEntriesProvider({
     setSearchStatus,
     setSelectedMoodTags,
     setSortingWithStorage,
+    clearFacet,
   });
+
+  /**
+   * Filter the archive by one facet, { type: 'tag' | 'artist', value, name }:
+   * a tag or a Source/Author clicked in a row, the entry detail or the tags
+   * popover. It replaces the search, the mood tags and any other facet, and
+   * opens the archive index when picked from an entry page.
+   */
+  const selectFacet = useCallback((facet) => {
+    if (!facet?.value) {
+      return;
+    }
+    clearSearch(true);
+    setSelectedMoodTags([]);
+    writeToSessionStorage(SESSION_STORAGE_KEYS.MOOD_TAGS, []);
+    selectedMoodTagsRef.current = [];
+    applyFacet(facet);
+    dispatchArchiveFiltersChangeEvent(true, {
+      searchActive: false,
+      activeFilterLabel: getFacetLabel(facet),
+    });
+    if (pathname !== '/archive') {
+      router.push(buildArchiveFacetUrl(facet.type, facet.value));
+    }
+  }, [applyFacet, clearSearch, pathname, router]);
 
   const loadArchivePage = useCallback(async ({ cursor = null, append = false, showRefreshing = false } = {}) => {
     if (fetchAbortRef.current) {
@@ -208,6 +235,8 @@ export default function ArchiveEntriesProvider({
           moodTags: selectedMoodTags,
           searchIds,
           searchActive,
+          tagSlug: selectedFacet?.type === 'tag' ? selectedFacet.value : null,
+          artist: selectedFacet?.type === 'artist' ? selectedFacet.value : null,
         }),
       });
 
@@ -216,6 +245,9 @@ export default function ArchiveEntriesProvider({
       }
 
       const payload = await response.json();
+      if (payload?.tag?.name) {
+        setFacetName('tag', payload.tag.slug, payload.tag.name);
+      }
       const incomingItems = Array.isArray(payload?.items) ? payload.items : [];
       const normalisedItems = incomingItems.filter(
         (item) => item && typeof item._id === 'string' && item._id.trim().length > 0
@@ -268,7 +300,7 @@ export default function ArchiveEntriesProvider({
       setIsLoadingMore(false);
       setIsRefreshing(false);
     }
-  }, [pageSize, searchResults, selectedMoodTags, sorting]);
+  }, [pageSize, searchResults, selectedFacet?.type, selectedFacet?.value, selectedMoodTags, setFacetName, sorting]);
 
   const loadMore = useCallback(() => {
     if (!hasMore || isLoadingMore || isInitialLoading || !nextCursor) {
@@ -330,8 +362,9 @@ export default function ArchiveEntriesProvider({
     const sortKey = `${sorting?.column ?? 'none'}:${sorting?.direction ?? 'none'}`;
     const moodKey = selectedMoodTags.join('|');
     const searchKey = searchResults?.active ? (searchResults?.ids ?? []).join('|') : 'none';
-    return `${sortKey}::${moodKey}::${searchKey}::${pageSize}`;
-  }, [pageSize, searchResults, selectedMoodTags, sorting]);
+    const facetKey = selectedFacet ? `${selectedFacet.type}=${selectedFacet.value}` : 'none';
+    return `${sortKey}::${moodKey}::${searchKey}::${facetKey}::${pageSize}`;
+  }, [pageSize, searchResults, selectedFacet, selectedMoodTags, sorting]);
 
   useEffect(() => {
     const needsArchiveList = pathname === '/archive' || pathname.startsWith('/archive/entry/');
@@ -377,12 +410,24 @@ export default function ArchiveEntriesProvider({
       return;
     }
 
-    const hasActiveFilters = 
-      searchStatus?.query !== null || 
-      selectedMoodTags?.length > 0;
-    
-    dispatchArchiveFiltersChangeEvent(hasActiveFilters);
-  }, [pathname, searchStatus?.query, selectedMoodTags?.length]);
+    const hasActiveFilters =
+      searchStatus?.query !== null ||
+      selectedMoodTags?.length > 0 ||
+      Boolean(selectedFacet);
+
+    // Back on /archive?search=… (from an article, for instance), the state
+    // is still the empty default until useRestoreArchiveState brings the
+    // search back: announcing "no filters" then made the header empty its
+    // field and strip ?search. Clearing a search goes through clearSearch,
+    // which announces it itself and removes the param.
+    if (!hasActiveFilters && new URLSearchParams(window.location.search).has('search')) {
+      return;
+    }
+
+    dispatchArchiveFiltersChangeEvent(hasActiveFilters, {
+      activeFilterLabel: getFacetLabel(selectedFacet),
+    });
+  }, [pathname, searchStatus?.query, selectedMoodTags?.length, selectedFacet]);
 
   /**
    * When the user leaves the archive we keep the state in session storage
@@ -418,6 +463,9 @@ export default function ArchiveEntriesProvider({
       sorting,
       setSorting: setSortingWithStorage,
       selectedMoodTags,
+      selectedFacet,
+      selectFacet,
+      clearFacet,
       setMoodTag,
       setMoodTags,
       clearMoodTag,
@@ -430,7 +478,7 @@ export default function ArchiveEntriesProvider({
       retryLoadMore,
       isRefreshing,
     }),
-    [clearAllFilters, clearSearch, clearMoodTag, entries, hasMore, isInitialLoading, isLoadingMore, isRefreshing, loadMore, paginationError, retryLoadMore, setSearchFromPayload, searchStatus, selectedMoodTags, setMoodTag, setMoodTags, setSortingWithStorage, setView, sorting, view, visibleEntries]
+    [clearAllFilters, clearSearch, clearMoodTag, clearFacet, entries, selectFacet, selectedFacet, hasMore, isInitialLoading, isLoadingMore, isRefreshing, loadMore, paginationError, retryLoadMore, setSearchFromPayload, searchStatus, selectedMoodTags, setMoodTag, setMoodTags, setSortingWithStorage, setView, sorting, view, visibleEntries]
   );
 
   return <ArchiveEntriesContext.Provider value={value}>{children}</ArchiveEntriesContext.Provider>;

@@ -11,6 +11,7 @@ import styles from '@app/_assets/writings/writings-article.module.css';
 import { ErrorBoundary } from '@/app/_components/shared/error/ErrorBoundary';
 import WritingsReader from '@/app/_components/Writings/WritingsReader';
 import WritingsScrollReset from '@/app/_components/Writings/WritingsScrollReset';
+import WritingsBackButton from '@/app/_components/Writings/WritingsBackButton';
 
 export const revalidate = 60;
 
@@ -122,6 +123,7 @@ export default async function WritingArticlePage({ params }) {
     <ErrorBoundary>
       <ArticleJsonLd article={article} />
       <WritingsScrollReset />
+      <WritingsBackButton />
       <main className={styles.container}>
         <WritingsReader initialArticle={article} order={order} />
       </main>

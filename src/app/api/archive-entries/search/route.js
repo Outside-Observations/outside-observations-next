@@ -1,10 +1,17 @@
 import { NextResponse } from 'next/server';
 import { client } from '@/sanity/lib/client';
-import { ARCHIVE_ENTRIES_TEXT_SEARCH_IDS_QUERY, MATCHING_TAG_IDS_QUERY } from '@/sanity/lib/queries';
+import {
+  ARCHIVE_ENTRIES_TEXT_SEARCH_IDS_QUERY,
+  MATCHING_TAG_IDS_QUERY,
+  WRITINGS_TEXT_SEARCH_QUERY,
+} from '@/sanity/lib/queries';
 
 const MAX_RESULTS = 60;
+const MAX_EDITORIAL_RESULTS = 10;
 const MAX_QUERY_LENGTH = 120;
 
+// One search covers both the Archive (entry ids, shown in the archive grid)
+// and Editorial (articles, shown in their own block above the grid).
 export async function POST(request) {
   try {
     const body = await request.json();
@@ -16,7 +23,10 @@ export async function POST(request) {
 
     const term = `${rawQuery.slice(0, MAX_QUERY_LENGTH)}*`;
 
-    const tagIdsRaw = await client.fetch(MATCHING_TAG_IDS_QUERY, { term });
+    const [tagIdsRaw, editorialRaw] = await Promise.all([
+      client.fetch(MATCHING_TAG_IDS_QUERY, { term }),
+      client.fetch(WRITINGS_TEXT_SEARCH_QUERY, { term, limit: MAX_EDITORIAL_RESULTS }),
+    ]);
     const tagIds = Array.isArray(tagIdsRaw) ? tagIdsRaw.filter(Boolean) : [];
 
     const results = await client.fetch(ARCHIVE_ENTRIES_TEXT_SEARCH_IDS_QUERY, {
@@ -31,8 +41,11 @@ export async function POST(request) {
     }
 
     const ids = results.map((entry) => entry?._id).filter(Boolean);
+    const editorial = Array.isArray(editorialRaw)
+      ? editorialRaw.filter((article) => article?._id && article?.slug)
+      : [];
 
-    return NextResponse.json({ ids, query: rawQuery });
+    return NextResponse.json({ ids, editorial, query: rawQuery });
   } catch (error) {
     console.error('Failed to run archive text search:', error);
     return NextResponse.json(
